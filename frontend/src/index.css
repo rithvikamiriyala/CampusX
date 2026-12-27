@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body {
+    @apply font-sans bg-[#F8F7FC] text-[#25233A] dark:bg-[#13121D] dark:text-[#F4F3FA];
+  }
+}
+
+@layer components {
+  .cx-card {
+    @apply bg-white dark:bg-[#1B1929] border border-[#25233A]/10 dark:border-white/10 rounded-xl shadow-soft transition-colors duration-150;
+  }
+
+  .cx-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#8064E9] hover:bg-[#6C4FD9] text-white text-sm font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8064E9] focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .cx-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-[#1B1929] hover:bg-[#F0ECFF] dark:hover:bg-[#262338] text-[#25233A] dark:text-[#F4F3FA] border border-[#25233A]/15 dark:border-white/15 text-sm font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8064E9];
+  }
+
+  .cx-input {
+    @apply w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#151322] border border-[#25233A]/15 dark:border-white/15 text-sm text-[#25233A] dark:text-[#F4F3FA] placeholder:text-[#858398] focus:outline-none focus:ring-2 focus:ring-[#8064E9]/40 focus:border-[#8064E9] transition-colors;
+  }
+}

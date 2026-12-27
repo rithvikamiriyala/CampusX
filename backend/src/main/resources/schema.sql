@@ -1,0 +1,199 @@
+-- CampusX Normalized MySQL Schema (15 Tables)
+CREATE DATABASE IF NOT EXISTS campusx;
+USE campusx;
+
+CREATE TABLE IF NOT EXISTS Users (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(120) NOT NULL,
+    email VARCHAR(160) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role ENUM('STUDENT', 'ADMIN') NOT NULL DEFAULT 'STUDENT',
+    branch VARCHAR(80),
+    academic_year VARCHAR(40),
+    bio TEXT,
+    github_url VARCHAR(255),
+    linkedin_url VARCHAR(255),
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_users_email (email),
+    INDEX idx_users_role (role)
+);
+
+CREATE TABLE IF NOT EXISTS Skills (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_skills_user FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_user_skill (user_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS Events (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(180) NOT NULL,
+    category ENUM('Technical', 'Cultural', 'Workshops', 'Seminars', 'Hackathons') NOT NULL,
+    event_date DATE NOT NULL,
+    event_time VARCHAR(60) NOT NULL,
+    venue VARCHAR(160) NOT NULL,
+    capacity INT NOT NULL CHECK (capacity > 0),
+    organizer VARCHAR(120) NOT NULL,
+    description TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_events_category (category),
+    INDEX idx_events_date (event_date)
+);
+
+CREATE TABLE IF NOT EXISTS Event_Registrations (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    event_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    status ENUM('REGISTERED', 'CANCELLED') NOT NULL DEFAULT 'REGISTERED',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reg_event FOREIGN KEY (event_id) REFERENCES Events(id) ON DELETE CASCADE,
+    CONSTRAINT fk_reg_user FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_event_user (event_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS Resources (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    resource_type ENUM('PDF Notes', 'Question Papers', 'Lab Manuals') NOT NULL,
+    branch VARCHAR(60) NOT NULL,
+    academic_year VARCHAR(40) NOT NULL,
+    semester VARCHAR(30) NOT NULL,
+    subject VARCHAR(120) NOT NULL,
+    file_url VARCHAR(500) NOT NULL,
+    file_size_kb INT NOT NULL,
+    uploader_id BIGINT NOT NULL,
+    approved BOOLEAN NOT NULL DEFAULT FALSE,
+    downloads INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_res_uploader FOREIGN KEY (uploader_id) REFERENCES Users(id) ON DELETE CASCADE,
+    INDEX idx_res_filter (branch, academic_year, resource_type)
+);
+
+CREATE TABLE IF NOT EXISTS Projects (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(180) NOT NULL,
+    description TEXT NOT NULL,
+    tech_stack VARCHAR(255) NOT NULL,
+    status ENUM('Recruiting', 'In Progress', 'Completed') NOT NULL DEFAULT 'Recruiting',
+    github_url VARCHAR(255),
+    owner_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_proj_owner FOREIGN KEY (owner_id) REFERENCES Users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Project_Members (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    project_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    member_role VARCHAR(80) NOT NULL DEFAULT 'Contributor',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pm_project FOREIGN KEY (project_id) REFERENCES Projects(id) ON DELETE CASCADE,
+    CONSTRAINT fk_pm_user FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_project_member (project_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS Project_Join_Requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    project_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    message TEXT,
+    status ENUM('PENDING', 'ACCEPTED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pjr_project FOREIGN KEY (project_id) REFERENCES Projects(id) ON DELETE CASCADE,
+    CONSTRAINT fk_pjr_user FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Opportunities (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(180) NOT NULL,
+    organization VARCHAR(160) NOT NULL,
+    category VARCHAR(80) NOT NULL,
+    eligibility VARCHAR(200) NOT NULL,
+    deadline DATE NOT NULL,
+    apply_url VARCHAR(500) NOT NULL,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
+    description TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_opp_deadline (deadline)
+);
+
+CREATE TABLE IF NOT EXISTS Bookmarks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    target_type ENUM('RESOURCE', 'OPPORTUNITY') NOT NULL,
+    target_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_bm_user FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_bookmark (user_id, target_type, target_id)
+);
+
+CREATE TABLE IF NOT EXISTS Posts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    post_type ENUM('Question', 'Idea', 'Achievement') NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    content TEXT NOT NULL,
+    author_id BIGINT NOT NULL,
+    likes_count INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_post_author FOREIGN KEY (author_id) REFERENCES Users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Comments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    post_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_comment_post FOREIGN KEY (post_id) REFERENCES Posts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_comment_author FOREIGN KEY (author_id) REFERENCES Users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Notifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    category VARCHAR(60) NOT NULL,
+    title VARCHAR(180) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE,
+    INDEX idx_notif_user_read (user_id, is_read)
+);
+
+CREATE TABLE IF NOT EXISTS Announcements (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(180) NOT NULL,
+    body TEXT NOT NULL,
+    created_by BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ann_user FOREIGN KEY (created_by) REFERENCES Users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Reports (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    post_id BIGINT NOT NULL,
+    reporter_id BIGINT NOT NULL,
+    reason VARCHAR(255) NOT NULL,
+    status ENUM('OPEN', 'DISMISSED', 'ACTIONED') NOT NULL DEFAULT 'OPEN',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_rep_post FOREIGN KEY (post_id) REFERENCES Posts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_rep_user FOREIGN KEY (reporter_id) REFERENCES Users(id) ON DELETE CASCADE
+);
