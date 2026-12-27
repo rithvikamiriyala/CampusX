@@ -19,10 +19,6 @@ npm install
 npm run dev
 ```
 
-Demo accounts (available on `/login` via **Demo Student** / **Demo Admin** buttons):
-- **Student:** `asha.sharma@campusx.edu` / `student123`
-- **Admin:** `admin@campusx.edu` / `admin123`
-
 ## Running Spring Boot Backend & MySQL
 
 1. Install **Java 17+**, **Maven**, and **MySQL 8+**.
